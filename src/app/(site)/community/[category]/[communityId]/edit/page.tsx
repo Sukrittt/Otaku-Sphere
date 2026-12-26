@@ -1,5 +1,6 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
+import { getAuthSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { Shell } from "@/components/Shell";
 import { ShowBack } from "@/components/Header";
@@ -13,13 +14,13 @@ import {
 import UpdateCommunityClient from "@/components/ClientWrapper/UpdateCommunityClient";
 
 interface CommunityEditPageProps {
-  params: {
+  params: Promise<{
     communityId: string;
-  };
+  }>;
 }
 
 const CommunityEditPage = async ({ params }: CommunityEditPageProps) => {
-  const { communityId } = params;
+  const { communityId } = await params;
 
   const community = await db.community.findFirst({
     where: {
@@ -29,6 +30,12 @@ const CommunityEditPage = async ({ params }: CommunityEditPageProps) => {
 
   if (!community) {
     notFound();
+  }
+
+  const session = await getAuthSession();
+
+  if (community.creatorId !== session?.user.id) {
+    redirect(`/community/${community.category.toLowerCase()}/${community.id}`);
   }
 
   return (

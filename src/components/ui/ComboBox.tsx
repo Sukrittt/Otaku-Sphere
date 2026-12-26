@@ -9,6 +9,7 @@ import {
   CommandGroup,
   CommandInput,
   CommandItem,
+  CommandList,
 } from "@/ui/Command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/ui/Popover";
 import { ComboBoxItemType } from "@/types/item-type";
@@ -85,33 +86,35 @@ export const Combobox: FC<ComboboxProps> = forwardRef<
               ref={ref}
               disabled={disabled}
             />
-            <CommandEmpty>Search not found.</CommandEmpty>
-            <CommandGroup>
-              <ScrollArea
-                className={cn({
-                  "h-72": large,
-                })}
-              >
-                {data.map((item) => (
-                  <CommandItem
-                    key={item.value}
-                    className="cursor-pointer"
-                    onSelect={(currentValue) => {
-                      setValue(currentValue === value ? "" : currentValue);
-                      setOpen(false);
-                    }}
-                  >
-                    <Check
-                      className={cn(
-                        "mr-2 h-4 w-4",
-                        value === item.value ? "opacity-100" : "opacity-0"
-                      )}
-                    />
-                    {item.label}
-                  </CommandItem>
-                ))}
-              </ScrollArea>
-            </CommandGroup>
+            <CommandList>
+              <CommandEmpty>Search not found.</CommandEmpty>
+              <CommandGroup>
+                <ScrollArea
+                  className={cn({
+                    "h-72": large,
+                  })}
+                >
+                  {data.map((item) => (
+                    <CommandItem
+                      key={item.value}
+                      className="cursor-pointer"
+                      onSelect={() => {
+                        setValue(item.value === value ? "" : item.value);
+                        setOpen(false);
+                      }}
+                    >
+                      <Check
+                        className={cn(
+                          "mr-2 h-4 w-4",
+                          value === item.value ? "opacity-100" : "opacity-0"
+                        )}
+                      />
+                      {item.label}
+                    </CommandItem>
+                  ))}
+                </ScrollArea>
+              </CommandGroup>
+            </CommandList>
           </Command>
         </PopoverContent>
       </Popover>

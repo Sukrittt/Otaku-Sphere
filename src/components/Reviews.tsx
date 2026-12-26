@@ -1,7 +1,6 @@
 "use client";
 import { FC, useEffect, useState } from "react";
-import { Balancer } from "react-wrap-balancer";
-import { ReviewLike, Reviews, User } from "@prisma/client";
+import { ExtendedReview } from "@/types/db";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Session } from "next-auth";
 import axios from "axios";
@@ -14,11 +13,6 @@ import { Button } from "@/ui/Button";
 import { Icons } from "@/components/Icons";
 import { INFINITE_SCROLLING_PAGINATION_ANIME } from "@/config";
 import ReviewDropdownClient from "@/components/ClientWrapper/ReviewDropdownClient";
-
-type ExtendedReview = Reviews & {
-  user: User;
-  reviewLikes: ReviewLike[];
-};
 
 interface ReviewsProps {
   initialReviews: ExtendedReview[];
@@ -68,9 +62,9 @@ const ReviewInfiniteFetching: FC<ReviewsProps> = ({
               <Card key={review.id} className="lg:max-w-[66%]">
                 <CardContent className="p-6 space-y-4">
                   <CardTitle>{review.title}</CardTitle>
-                  <Balancer className="text-muted-foreground">
+                  <p className="text-muted-foreground text-balance">
                     {review.text}
-                  </Balancer>
+                  </p>
                 </CardContent>
                 <CardFooter className="flex justify-between">
                   <div className="flex gap-x-1.5 items-center text-muted-foreground text-sm">
@@ -84,7 +78,7 @@ const ReviewInfiniteFetching: FC<ReviewsProps> = ({
                     <span>·</span>
                     <LikeReview
                       initialLike={initialLike}
-                      likes={review.reviewLikes.length}
+                      likes={review._count.reviewLikes}
                       reviewId={review.id}
                     />
                   </div>

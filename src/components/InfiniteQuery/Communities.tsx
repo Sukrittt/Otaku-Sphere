@@ -46,7 +46,7 @@ const Communities: FC<CommunitiesProps> = ({
         const queryUrl =
           `/api/community?limit=${INFINITE_SCROLLING_PAGINATION_RESULTS}&page=${pageParam}` +
           (!!category ? `&category=${category}` : "") +
-          (!!query ? `&q=${query}` : "");
+          (!!query ? `&q=${encodeURIComponent(query)}` : "");
 
         const { data } = await axios(queryUrl);
 

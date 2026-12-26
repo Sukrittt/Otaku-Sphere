@@ -1,6 +1,5 @@
-import { z } from "zod";
-
 import { db } from "@/lib/db";
+import { handleApiError } from "@/lib/api";
 import { getAuthSession } from "@/lib/auth";
 import { AnimeReviewDeleteSchema } from "@/lib/validators/anime";
 
@@ -38,10 +37,6 @@ export async function POST(req: Request) {
 
     return new Response("OK");
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return new Response(error.message, { status: 422 });
-    }
-
-    return new Response("Something went wrong", { status: 500 });
+    return handleApiError(error);
   }
 }

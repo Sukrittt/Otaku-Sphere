@@ -32,7 +32,7 @@ export const idAnimeSchema = z.object({
 export type IdAnimeSchemaType = z.infer<typeof idAnimeSchema>;
 
 export const rateAnimeSchema = idAnimeSchema.extend({
-  rating: z.number().min(1).max(10),
+  rating: z.number().int().min(1).max(10),
 });
 
 export type RateAnimeSchemaType = z.infer<typeof rateAnimeSchema>;

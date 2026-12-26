@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 
+import { pollInclude } from "@/lib/selects";
 import { db } from "@/lib/db";
 import { Header } from "@/components/Header";
 import { Shell } from "@/components/Shell";
@@ -16,14 +17,7 @@ const PollResultsPage = async () => {
 
   const initialPolls = await db.poll.findMany({
     orderBy: { createdAt: "desc" },
-    include: {
-      option: {
-        include: {
-          vote: true,
-        },
-      },
-      creator: true,
-    },
+    include: pollInclude(session.user.id),
     take: INFINITE_SCROLLING_PAGINATION_BROWSE,
     where: {
       expiresAt: {

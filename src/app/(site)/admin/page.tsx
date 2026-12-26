@@ -1,4 +1,5 @@
 import { format } from "date-fns";
+import { requireAdmin } from "@/lib/require-admin";
 
 import { db } from "@/lib/db";
 import { Shell } from "@/components/Shell";
@@ -10,12 +11,17 @@ import CustomAdminSheet from "@/components/Custom-UI/CustomAdminSheet";
 import { ScrollArea } from "@/ui/ScrollArea";
 
 const AdminPage = async () => {
+  await requireAdmin();
+
   const adminUsers = await db.user.findMany({
     where: {
       role: "ADMIN",
     },
-    include: {
-      anime: true,
+    select: {
+      name: true,
+      email: true,
+      createdAt: true,
+      _count: { select: { anime: true } },
     },
   });
 
@@ -23,7 +29,7 @@ const AdminPage = async () => {
     name: user.name,
     email: user.email,
     createdAt: format(user.createdAt, "do MMMM',' yyyy"),
-    animeAdded: user.anime.length,
+    animeAdded: user._count.anime,
   }));
 
   return (

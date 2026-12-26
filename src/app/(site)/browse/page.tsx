@@ -1,6 +1,8 @@
 import { Metadata } from "next";
 
 import { db } from "@/lib/db";
+import { publicData } from "@/lib/public-data";
+import DataUnavailable from "@/components/DataUnavailable";
 import { Header } from "@/components/Header";
 import { Shell } from "@/components/Shell";
 import { INFINITE_SCROLLING_PAGINATION_BROWSE } from "@/config";
@@ -14,18 +16,23 @@ export const metadata: Metadata = {
     "Discover your favorite anime on our browse page, designed to help you search for anime that suits your preferences. Browse through an extensive collection of anime and easily filter them by genres and release year.",
 };
 
+// The proxy keeps visitors out; for members it is the same page.
+export const revalidate = 300;
+
 const BrowsePage = async () => {
-  const topTenAnimes = await db.anime.findMany({
-    orderBy: [
-      {
-        totalRatings: "desc",
-      },
-      {
-        createdAt: "desc",
-      },
-    ],
-    take: INFINITE_SCROLLING_PAGINATION_BROWSE,
-  });
+  const topTenAnimes = await publicData(() =>
+    db.anime.findMany({
+      orderBy: [
+        {
+          totalRatings: "desc",
+        },
+        {
+          createdAt: "desc",
+        },
+      ],
+      take: INFINITE_SCROLLING_PAGINATION_BROWSE,
+    })
+  );
 
   return (
     <Shell>
@@ -34,7 +41,11 @@ const BrowsePage = async () => {
         description="Search for anime of your liking"
         size="sm"
       />
-      <BrowseClient initialAnimes={topTenAnimes} />
+      {topTenAnimes ? (
+        <BrowseClient initialAnimes={topTenAnimes} />
+      ) : (
+        <DataUnavailable />
+      )}
     </Shell>
   );
 };

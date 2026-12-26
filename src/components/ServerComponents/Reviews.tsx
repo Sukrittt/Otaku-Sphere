@@ -1,3 +1,4 @@
+import { reviewInclude } from "@/lib/selects";
 import { db } from "@/lib/db";
 import { getAuthSession } from "@/lib/auth";
 import { INFINITE_SCROLLING_PAGINATION_ANIME } from "@/config";
@@ -14,15 +15,8 @@ const Reviews = async ({ animeId }: ReviewsProps) => {
     where: {
       animeId,
     },
-    include: {
-      user: true,
-      reviewLikes: true,
-    },
-    orderBy: {
-      reviewLikes: {
-        _count: "desc",
-      },
-    },
+    include: reviewInclude(session?.user.id),
+    orderBy: [{ reviewLikes: { _count: "desc" } }, { createdAt: "desc" }],
     take: INFINITE_SCROLLING_PAGINATION_ANIME,
   });
 

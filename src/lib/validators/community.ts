@@ -37,7 +37,6 @@ export type ServerCommentValidatorType = z.infer<
 
 export const DeletePostValidator = z.object({
   postId: z.string(),
-  creatorId: z.string(),
 });
 
 export type DeletePostValidatorType = z.infer<typeof DeletePostValidator>;

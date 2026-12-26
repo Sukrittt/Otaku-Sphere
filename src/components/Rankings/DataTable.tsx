@@ -69,11 +69,11 @@ export function DataTable<TData, TValue>({
         </TableHeader>
         <TableBody>
           {table.getRowModel().rows?.length ? (
-            table.getRowModel().rows.map((row, index) => (
+            table.getRowModel().rows.map((row) => (
               <TableRow
                 data-state={row.getIsSelected() && "selected"}
                 key={row.id}
-                onClick={() => router.push(animeHrefs[index])}
+                onClick={() => router.push(animeHrefs[row.index])}
                 className="cursor-pointer"
               >
                 {row.getVisibleCells().map((cell) => (

@@ -2,8 +2,10 @@ import { PrismaAdapter } from "@next-auth/prisma-adapter";
 import { NextAuthOptions, getServerSession } from "next-auth";
 import GoogleProvider from "next-auth/providers/google";
 import GithubProvider from "next-auth/providers/github";
-import { nanoid } from "nanoid";
+import { randomBytes } from "crypto";
+import { cache } from "react";
 
+import { isDatabaseDown } from "./api";
 import { db } from "./db";
 
 function getGoogleCredentials() {
@@ -43,6 +45,7 @@ export const authOptions: NextAuthOptions = {
   },
   pages: {
     signIn: "/sign-in",
+    error: "/sign-in",
   },
   providers: [
     GoogleProvider({
@@ -68,27 +71,32 @@ export const authOptions: NextAuthOptions = {
       return session;
     },
     async jwt({ token, user }) {
-      const dbUser = await db.user.findFirst({
-        where: {
-          email: token.email,
-        },
-      });
+      // `user` is only passed at sign-in. Look the account up by id: GitHub
+      // accounts can have no public email, so an email lookup could match
+      // somebody else's row.
+      const id = user?.id ?? token.id;
+
+      let dbUser;
+      try {
+        dbUser = await db.user.findUnique({ where: { id } });
+
+        if (dbUser && !dbUser.username) {
+          dbUser = await db.user.update({
+            where: { id },
+            data: { username: randomBytes(5).toString("hex") },
+          });
+        }
+      } catch (error) {
+        // Without the database, keep the session as it was instead of
+        // signing everybody out.
+        if (!isDatabaseDown(error)) throw error;
+        return { ...token, id };
+      }
 
       if (!dbUser) {
-        token.id = user!.id;
-        return token;
+        throw new Error("This account no longer exists");
       }
 
-      if (!dbUser.username) {
-        await db.user.update({
-          where: {
-            id: dbUser.id,
-          },
-          data: {
-            username: nanoid(10),
-          },
-        });
-      }
       return {
         id: dbUser.id,
         name: dbUser.name,
@@ -104,4 +112,6 @@ export const authOptions: NextAuthOptions = {
   },
 };
 
-export const getAuthSession = () => getServerSession(authOptions);
+// Layout, page and server components all ask for the session; one lookup is
+// enough per request.
+export const getAuthSession = cache(() => getServerSession(authOptions));

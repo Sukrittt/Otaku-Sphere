@@ -94,7 +94,9 @@ const FinishedWatchingContainer = () => {
       className={cn("flex flex-col gap-y-2 items-center min-h-[200px]", {
         "border-blue-600": isOver,
       })}
-      ref={drop}
+      ref={(node) => {
+        drop(node);
+      }}
     >
       <CardHeader className="pb-3">
         <CardTitle className="text-center">Completed</CardTitle>
@@ -113,7 +115,7 @@ const FinishedWatchingContainer = () => {
             category: "finished",
           };
           return (
-            <CustomContextMenu key={item.id} data={item}>
+            <CustomContextMenu key={item.id} data={structuredItem}>
               <CardContent className="w-full py-2">
                 <DragItem item={structuredItem} />
               </CardContent>

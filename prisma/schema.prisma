@@ -101,8 +101,10 @@ model Anime {
 
   createdAt DateTime @default(now())
 
-  @@index([name])
   @@index([creatorId])
+  @@index([totalRatings])
+  @@index([createdAt])
+  @@index([genre])
 }
 
 model Reviews {
@@ -245,6 +247,8 @@ model Comment {
 
   post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
   postId String
+
+  @@index([postId])
 }
 
 model Like {
@@ -270,6 +274,8 @@ model Poll {
 
   expiresAt DateTime
   createdAt DateTime @default(now())
+
+  @@index([expiresAt])
 }
 
 model PollOption {
@@ -283,6 +289,8 @@ model PollOption {
   vote PollVote[]
 
   createdAt DateTime @default(now())
+
+  @@index([pollId])
 }
 
 model PollVote {
@@ -295,4 +303,7 @@ model PollVote {
   pollOption   PollOption @relation(fields: [pollOptionId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
+
+  @@index([pollOptionId])
+  @@index([userId])
 }

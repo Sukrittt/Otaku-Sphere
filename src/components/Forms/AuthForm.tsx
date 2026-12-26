@@ -48,8 +48,20 @@ export function UserAuthForm({ className, ...props }: UserAuthFormProps) {
     }
   };
 
+  // NextAuth sends failed sign-ins back here with ?error=...
+  const [failed, setFailed] = React.useState(false);
+
+  React.useEffect(() => {
+    setFailed(new URLSearchParams(window.location.search).has("error"));
+  }, []);
+
   return (
     <div className={cn("grid gap-y-4", className)} {...props}>
+      {failed && (
+        <p role="alert" className="text-center text-sm text-destructive">
+          We couldn&rsquo;t sign you in. Please try again in a few minutes.
+        </p>
+      )}
       <Button
         onClick={handleGoogleLogin}
         variant="outline"

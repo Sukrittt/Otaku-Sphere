@@ -1,4 +1,4 @@
-import type { Icon } from "lucide-react";
+import type { LucideIcon as Icon } from "lucide-react";
 
 export type dropdownItemType = {
   id: number;

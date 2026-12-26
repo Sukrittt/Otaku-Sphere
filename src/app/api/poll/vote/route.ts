@@ -1,6 +1,5 @@
-import { z } from "zod";
-
 import { db } from "@/lib/db";
+import { handleApiError } from "@/lib/api";
 import { getAuthSession } from "@/lib/auth";
 import { VotePollValidator } from "@/lib/validators/poll";
 
@@ -42,7 +41,7 @@ export async function POST(req: Request) {
 
     const alreadyVoted = await db.pollVote.findFirst({
       where: {
-        pollOptionId: optionId,
+        pollOption: { pollId: poll.id },
         userId: session.user.id,
       },
     });
@@ -61,10 +60,6 @@ export async function POST(req: Request) {
 
     return new Response("OK");
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return new Response(error.message, { status: 422 });
-    }
-
-    return new Response("Something went wrong", { status: 500 });
+    return handleApiError(error);
   }
 }

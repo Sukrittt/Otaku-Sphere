@@ -29,7 +29,7 @@ const PostCard: FC<PostCardProps> = ({ post }) => {
               <div className="flex items-center gap-x-1 mt-8 w-full justify-end ">
                 <Icons.feedback className="h-3 w-3" />
                 <span className="text-xs text-muted-foreground">
-                  {post.comment.length}
+                  {post._count.comment}
                 </span>
               </div>
             </div>

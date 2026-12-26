@@ -1,6 +1,7 @@
-import { z } from "zod";
+import { revalidatePath } from "next/cache";
 
 import { db } from "@/lib/db";
+import { handleApiError } from "@/lib/api";
 import { getAuthSession } from "@/lib/auth";
 import { rateAnimeSchema } from "@/lib/validators/anime";
 
@@ -33,59 +34,36 @@ export async function POST(req: Request) {
       },
     });
 
-    let updatedRating;
-
-    if (alreadyRated) {
-      if (alreadyRated.rating === rating) {
-        await db.rating.delete({
-          where: {
-            id: alreadyRated.id,
-            userId: session.user.id,
-            animeId: id,
-          },
-        });
-
-        updatedRating = anime.totalRatings - alreadyRated.rating;
-      } else {
-        await db.rating.update({
-          where: {
-            id: alreadyRated.id,
-            userId: session.user.id,
-            animeId: id,
-          },
-          data: {
-            rating,
-          },
-        });
-        updatedRating = anime.totalRatings - alreadyRated.rating + rating;
-      }
-    } else {
-      await db.rating.create({
-        data: {
-          userId: session.user.id,
-          animeId: id,
-          rating,
-        },
+    // Rating the same value twice removes the rating. The total is recomputed
+    // from the rows so that concurrent ratings cannot make it drift.
+    await db.$transaction(async (tx) => {
+      await tx.rating.deleteMany({
+        where: { userId: session.user.id, animeId: id },
       });
-      updatedRating = anime.totalRatings + rating;
-    }
 
-    //add the rating to the existing anime
-    await db.anime.update({
-      where: {
-        id,
-      },
-      data: {
-        totalRatings: updatedRating,
-      },
+      if (alreadyRated?.rating !== rating) {
+        await tx.rating.create({
+          data: { userId: session.user.id, animeId: id, rating },
+        });
+      }
+
+      const { _sum } = await tx.rating.aggregate({
+        where: { animeId: id },
+        _sum: { rating: true },
+      });
+
+      await tx.anime.update({
+        where: { id },
+        data: { totalRatings: _sum.rating ?? 0 },
+      });
     });
+
+    revalidatePath("/");
+    revalidatePath("/leaderboard");
+    revalidatePath("/browse");
 
     return new Response("OK");
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return new Response(error.message, { status: 422 });
-    }
-
-    return new Response("Something went wrong", { status: 500 });
+    return handleApiError(error);
   }
 }

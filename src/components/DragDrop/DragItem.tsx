@@ -24,7 +24,9 @@ export const DragItem = ({ item }: { item: DragItemType }) => {
       className="focus:outline-none group"
     >
       <Card
-        ref={drag}
+        ref={(node) => {
+          drag(node);
+        }}
         className={cn("focused", {
           "opacity-50": isDragging,
         })}

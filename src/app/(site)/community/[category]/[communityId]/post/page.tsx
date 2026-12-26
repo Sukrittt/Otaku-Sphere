@@ -22,14 +22,14 @@ export const metadata: Metadata = {
 };
 
 interface CreatePostPageProps {
-  params: {
+  params: Promise<{
     communityId: string;
     category: string;
-  };
+  }>;
 }
 
 const CreatePostPage = async ({ params }: CreatePostPageProps) => {
-  const { category, communityId } = params;
+  const { category, communityId } = await params;
 
   const community = await db.community.findFirst({
     where: {

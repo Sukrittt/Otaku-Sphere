@@ -1,18 +1,21 @@
-import Link from "next/link";
-import dynamic from "next/dynamic";
+"use client";
 
-import { getAuthSession } from "@/lib/auth";
+import Link from "next/link";
+
+import { useSession } from "next-auth/react";
 import { cn } from "@/lib/utils";
 import { Button, buttonVariants } from "@/ui/Button";
 import Searchbar from "@/components/Navbar/Searchbar";
 import UserAccountDropdown from "@/components/User/UserAccountDropdown";
+import { Skeleton } from "@/ui/Skeleton";
 import { Icons } from "@/components/Icons";
+import MobileNav from "./MobileNav";
 import { navItemType } from "@/types/item-type";
 
-const MobileNav = dynamic(() => import("./MobileNav"));
-
-const Navbar = async () => {
-  const session = await getAuthSession();
+const Navbar = () => {
+  // Read in the browser, so that public pages do not depend on the visitor
+  // and can be cached.
+  const { data: session, status } = useSession();
 
   const navItems: navItemType[] = [
     {
@@ -52,7 +55,8 @@ const Navbar = async () => {
             className={cn(
               buttonVariants({ variant: "link" }),
               "text-md tracking-tighter"
-            )}>
+            )}
+          >
             <Icons.logo className="mr-2 h-6 w-6  fill-black dark:fill-white" />
             Otaku Sphere
           </Link>
@@ -65,7 +69,8 @@ const Navbar = async () => {
               className={cn(
                 buttonVariants({ variant: "link" }),
                 "text-sm font-medium"
-              )}>
+              )}
+            >
               {item.label}
             </Link>
           ))}
@@ -76,6 +81,8 @@ const Navbar = async () => {
 
         {session ? (
           <UserAccountDropdown session={session} />
+        ) : status === "loading" ? (
+          <Skeleton className="h-8 w-8 shrink-0 rounded-full" />
         ) : (
           <Link href="/sign-in" className=" tracking-tighter">
             <Button className="mx-2 w-full" size="sm">

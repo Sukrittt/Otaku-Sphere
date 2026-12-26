@@ -1,6 +1,8 @@
 import { z } from "zod";
 
 import { db } from "@/lib/db";
+import { reviewInclude } from "@/lib/selects";
+import { handleApiError, paginate, paginationSchema } from "@/lib/api";
 import { getAuthSession } from "@/lib/auth";
 import { AnimeReviewServerSchema } from "@/lib/validators/anime";
 
@@ -37,11 +39,7 @@ export async function POST(req: Request) {
 
     return new Response("OK");
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return new Response(error.message, { status: 422 });
-    }
-
-    return new Response("Something went wrong", { status: 500 });
+    return handleApiError(error);
   }
 }
 
@@ -49,10 +47,8 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
 
   try {
-    const { limit, page, animeId } = z
-      .object({
-        limit: z.string(),
-        page: z.string(),
+    const { limit, page, animeId } = paginationSchema
+      .extend({
         animeId: z.string(),
       })
       .parse({
@@ -61,29 +57,19 @@ export async function GET(req: Request) {
         animeId: url.searchParams.get("animeId"),
       });
 
+    const session = await getAuthSession();
+
     const reviews = await db.reviews.findMany({
-      take: parseInt(limit),
-      skip: (parseInt(page) - 1) * parseInt(limit),
+      ...paginate({ limit, page }),
       where: {
         animeId,
       },
-      include: {
-        user: true,
-        reviewLikes: true,
-      },
-      orderBy: {
-        reviewLikes: {
-          _count: "desc",
-        },
-      },
+      include: reviewInclude(session?.user.id),
+      orderBy: [{ reviewLikes: { _count: "desc" } }, { createdAt: "desc" }],
     });
 
     return new Response(JSON.stringify(reviews));
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return new Response(error.message, { status: 422 });
-    }
-
-    return new Response("Something went wrong", { status: 500 });
+    return handleApiError(error);
   }
 }

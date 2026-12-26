@@ -1,8 +1,8 @@
 export const siteConfig = {
   name: "Otaku Sphere",
   description:
-    "Join Next.js 13 based Anime Platform: Explore anime, join communities, manage watchlist, view leaderboards, and more!",
-  url: "https://otakusphere.in",
+    "Join the anime community: Explore anime, join communities, manage watchlist, view leaderboards, and more!",
+  url: "https://otaku-sphere-nine.vercel.app",
 };
 
 export const INFINITE_SCROLLING_PAGINATION_ANIME = 3;

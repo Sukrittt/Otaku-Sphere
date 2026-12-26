@@ -37,7 +37,9 @@ const Searchbar = () => {
 
       const trimmedQuery = query.trimEnd();
 
-      const { data } = await axios(`/api/anime/search?q=${trimmedQuery}`);
+      const { data } = await axios("/api/anime/search", {
+        params: { q: trimmedQuery },
+      });
 
       return data as { id: string; name: string }[];
     },

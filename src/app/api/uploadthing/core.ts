@@ -1,18 +1,23 @@
-import { getToken } from "next-auth/jwt";
 import { createUploadthing, type FileRouter } from "uploadthing/next";
+import { UploadThingError } from "uploadthing/server";
+
+import { getAuthSession } from "@/lib/auth";
 
 const f = createUploadthing();
 
 export const ourFileRouter = {
+  // Cover images: only admins can add or edit anime.
   imageUploader: f({ image: { maxFileSize: "4MB" } })
-    .middleware(async ({ req }) => {
-      const user = await getToken({ req });
+    .middleware(async () => {
+      const session = await getAuthSession();
 
-      if (!user) throw new Error("Unauthorized");
+      if (session?.user.role !== "ADMIN") {
+        throw new UploadThingError("Unauthorized");
+      }
 
-      return { userId: user.id };
+      return { userId: session.user.id };
     })
-    .onUploadComplete(async ({ metadata, file }) => {}),
+    .onUploadComplete(() => {}),
 } satisfies FileRouter;
 
 export type OurFileRouter = typeof ourFileRouter;

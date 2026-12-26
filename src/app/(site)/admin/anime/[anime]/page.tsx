@@ -1,4 +1,5 @@
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
+import { requireAdmin } from "@/lib/require-admin";
 
 import { db } from "@/lib/db";
 import { Shell } from "@/components/Shell";
@@ -10,22 +11,17 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/Card";
-import { getAuthSession } from "@/lib/auth";
 import UpdateAnimeClient from "@/components/ClientWrapper/UpdateAnimeClient";
 
 interface AnimeUpdatePageProps {
-  params: {
+  params: Promise<{
     anime: string;
-  };
+  }>;
 }
 
 const AnimeUpdatePage = async ({ params }: AnimeUpdatePageProps) => {
-  const { anime: animeId } = params;
-  const session = await getAuthSession();
-
-  if (!session) {
-    redirect("/");
-  }
+  const { anime: animeId } = await params;
+  await requireAdmin();
 
   const anime = await db.anime.findFirst({
     where: {

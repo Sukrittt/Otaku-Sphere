@@ -1,6 +1,9 @@
+import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 
 import { db } from "@/lib/db";
+import { communityInclude } from "@/lib/selects";
+import { handleApiError, paginate, paginationSchema } from "@/lib/api";
 import { getAuthSession } from "@/lib/auth";
 import {
   EditCommunityValidator,
@@ -34,11 +37,7 @@ export async function POST(req: Request) {
 
     return new Response("OK");
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return new Response(error.message, { status: 422 });
-    }
-
-    return new Response("Something went wrong", { status: 500 });
+    return handleApiError(error);
   }
 }
 
@@ -52,10 +51,8 @@ export async function GET(req: Request) {
       return new Response("Unauthorized", { status: 401 });
     }
 
-    const { limit, page, category, query } = z
-      .object({
-        limit: z.string(),
-        page: z.string(),
+    const { limit, page, category, query } = paginationSchema
+      .extend({
         category: z.string().nullish().optional(),
         query: z.string().nullish().optional(),
       })
@@ -66,51 +63,29 @@ export async function GET(req: Request) {
         category: url.searchParams.get("category"),
       });
 
-    let whereClause = {};
-
-    if (category) {
-      if (query) {
-        whereClause = {
-          name: {
-            contains: query,
-          },
-          category,
-        };
-      } else {
-        whereClause = {
-          category,
-        };
-      }
-    } else if (query) {
-      whereClause = {
-        name: {
-          contains: query,
-        },
-      };
-    }
+    // Postgres compares case-sensitively; categories are stored in lower case
+    // by the form but shown capitalised.
+    const whereClause: Prisma.CommunityWhereInput = {
+      ...(category && {
+        category: { equals: category, mode: "insensitive" },
+      }),
+      ...(query && { name: { contains: query, mode: "insensitive" } }),
+    };
 
     const communities = await db.community.findMany({
-      take: parseInt(limit),
-      skip: (parseInt(page) - 1) * parseInt(limit),
+      ...paginate({ limit, page }),
       orderBy: {
         post: {
           _count: "desc",
         },
       },
       where: whereClause,
-      include: {
-        creator: true,
-        post: true,
-      },
+      include: communityInclude,
     });
 
     return new Response(JSON.stringify(communities));
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return new Response(error.message, { status: 422 });
-    }
-
-    return new Response("Something went wrong", { status: 500 });
+    return handleApiError(error);
   }
 }
 
@@ -168,10 +143,6 @@ export async function PATCH(req: Request) {
 
     return new Response("OK");
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return new Response(error.message, { status: 422 });
-    }
-
-    return new Response("Something went wrong", { status: 500 });
+    return handleApiError(error);
   }
 }

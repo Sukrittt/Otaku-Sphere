@@ -1,44 +1,38 @@
-import {
-  Anime,
-  Comment,
-  Community,
-  Like,
-  Poll,
-  PollOption,
-  PollVote,
-  Post,
-  Rating,
-  User,
-} from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 
-export type ExtendedCommunity = Community & {
-  creator: User;
-  post: Post[];
-};
+import type {
+  adminUserSelect,
+  communityInclude,
+  pollInclude,
+  postInclude,
+  publicUser,
+  reviewInclude,
+} from "@/lib/selects";
 
-export type ExtendedPost = Post & {
-  creator: User;
-  comment: Comment[];
-  like: Like[];
-  community: Community;
-};
+export type ExtendedCommunity = Prisma.CommunityGetPayload<{
+  include: typeof communityInclude;
+}>;
 
-export type ExtendedComment = Comment & {
-  author: User;
-};
+export type ExtendedPost = Prisma.PostGetPayload<{
+  include: typeof postInclude;
+}>;
 
-export type ExtendedAnime = Anime & {
-  rating: Rating[];
-};
+export type ExtendedComment = Prisma.CommentGetPayload<{
+  include: { author: { select: typeof publicUser } };
+}>;
 
-export type ExtendedUser = User & {
-  anime: Anime[];
-  pollVote: PollVote[];
-  post: Post[];
-  rating: Rating[];
-};
+export type ExtendedAnime = Prisma.AnimeGetPayload<{
+  include: { _count: { select: { rating: true } } };
+}>;
 
-export type ExtendedPoll = Poll & {
-  creator: User;
-  option: Array<PollOption & { vote: PollVote[] }>;
-};
+export type ExtendedReview = Prisma.ReviewsGetPayload<{
+  include: ReturnType<typeof reviewInclude>;
+}>;
+
+export type ExtendedUser = Prisma.UserGetPayload<{
+  select: typeof adminUserSelect;
+}>;
+
+export type ExtendedPoll = Prisma.PollGetPayload<{
+  include: ReturnType<typeof pollInclude>;
+}>;

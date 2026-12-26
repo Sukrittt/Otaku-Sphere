@@ -1,7 +1,5 @@
 import { Inter } from "next/font/google";
-import { Metadata } from "next";
-// import Head from "next/head";
-import { env } from "@/env.mjs";
+import { Metadata, Viewport } from "next";
 import "./styles/globals.css";
 
 import { Toaster } from "@/ui/Toaster";
@@ -10,17 +8,20 @@ import { siteConfig } from "@/config";
 
 const inter = Inter({ subsets: ["latin"] });
 
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "white" },
+    { media: "(prefers-color-scheme: dark)", color: "black" },
+  ],
+};
+
 export const metadata: Metadata = {
-  metadataBase: new URL(env.NEXT_PUBLIC_APP_URL),
+  metadataBase: new URL(siteConfig.url),
   title: {
     default: siteConfig.name,
     template: `%s - ${siteConfig.name}`,
   },
   description: siteConfig.description,
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "white" },
-    { media: "(prefers-color-scheme: dark)", color: "black" },
-  ],
   keywords: [
     "Next.js",
     "Tailwind CSS",
@@ -56,7 +57,6 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: siteConfig.name,
     description: siteConfig.description,
-    images: [`${siteConfig.url}/og.jpg`],
     creator: "@SukritSaha11",
   },
 };
@@ -67,11 +67,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
-      {/* <Head>
-        <meta name="google-adsense-account" content="ca-pub-8448763122793144" />
-      </Head> */}
-
+    <html lang="en" suppressHydrationWarning>
       <body className={inter.className}>
         <Providers>
           {children}
