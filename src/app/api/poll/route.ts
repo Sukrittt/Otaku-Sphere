@@ -1,6 +1,8 @@
 import { z } from "zod";
 
 import { db } from "@/lib/db";
+import { pollInclude } from "@/lib/selects";
+import { handleApiError, paginate, paginationSchema } from "@/lib/api";
 import { getAuthSession } from "@/lib/auth";
 import { CreatePollValidatorServer } from "@/lib/validators/poll";
 
@@ -43,30 +45,18 @@ export async function POST(req: Request) {
       });
     }
 
-    const poll = await db.poll.create({
+    await db.poll.create({
       data: {
         question,
         expiresAt,
         creatorId: session.user.id,
+        option: { create: options.map((option) => ({ option })) },
       },
-    });
-
-    const pollOptionsData = options.map((payload) => ({
-      pollId: poll.id,
-      option: payload,
-    }));
-
-    await db.pollOption.createMany({
-      data: pollOptionsData,
     });
 
     return new Response("OK");
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return new Response(error.message, { status: 422 });
-    }
-
-    return new Response("Something went wrong", { status: 500 });
+    return handleApiError(error);
   }
 }
 
@@ -80,11 +70,9 @@ export async function GET(req: Request) {
       return new Response("Unauthorized", { status: 401 });
     }
 
-    const { limit, page, expiresAt } = z
-      .object({
-        limit: z.string(),
-        page: z.string(),
-        expiresAt: z.string(),
+    const { limit, page, expiresAt } = paginationSchema
+      .extend({
+        expiresAt: z.enum(["gt", "lte"]),
       })
       .parse({
         limit: url.searchParams.get("limit"),
@@ -93,17 +81,9 @@ export async function GET(req: Request) {
       });
 
     const polls = await db.poll.findMany({
-      take: parseInt(limit),
-      skip: (parseInt(page) - 1) * parseInt(limit),
+      ...paginate({ limit, page }),
       orderBy: { createdAt: "desc" },
-      include: {
-        option: {
-          include: {
-            vote: true,
-          },
-        },
-        creator: true,
-      },
+      include: pollInclude(session.user.id),
       where: {
         expiresAt: {
           [expiresAt]: new Date(),
@@ -113,10 +93,6 @@ export async function GET(req: Request) {
 
     return new Response(JSON.stringify(polls));
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return new Response(error.message, { status: 422 });
-    }
-
-    return new Response("Something went wrong", { status: 500 });
+    return handleApiError(error);
   }
 }

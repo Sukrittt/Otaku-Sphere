@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { handleApiError } from "@/lib/api";
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
@@ -13,6 +14,7 @@ export async function GET(req: Request) {
       where: {
         name: {
           contains: q,
+          mode: "insensitive",
         },
       },
       select: {
@@ -29,6 +31,6 @@ export async function GET(req: Request) {
 
     return new Response(JSON.stringify(results));
   } catch (error) {
-    return new Response("Something went wrong", { status: 500 });
+    return handleApiError(error);
   }
 }

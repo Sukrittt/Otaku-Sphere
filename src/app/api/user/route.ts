@@ -1,11 +1,11 @@
-import { z } from "zod";
-
-import { getAuthSession } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { handleApiError, paginate, paginationSchema } from "@/lib/api";
+import { getAuthSession } from "@/lib/auth";
+import { adminUserSelect } from "@/lib/selects";
 
 export async function GET(req: Request) {
   try {
-    const url = new URL(req.url);
+    const { searchParams } = new URL(req.url);
     const session = await getAuthSession();
 
     if (!session) {
@@ -16,43 +16,16 @@ export async function GET(req: Request) {
       return new Response("Unauthorized", { status: 403 });
     }
 
-    const { query, limit, page } = z
-      .object({
-        query: z.string().nullish().optional(),
-        limit: z.string().nullish().optional(),
-        page: z.string().nullish().optional(),
-      })
-      .parse({
-        limit: url.searchParams.get("limit"),
-        page: url.searchParams.get("page"),
-        query: url.searchParams.get("q"),
-      });
-
-    let whereClause = {};
-    let takeClause = undefined;
-    let skipClause = undefined;
-
-    if (query) {
-      whereClause = {
-        name: {
-          contains: query,
-        },
-      };
-    } else if (limit && page) {
-      takeClause = parseInt(limit);
-      skipClause = (parseInt(page) - 1) * parseInt(limit);
-    }
+    const query = searchParams.get("q");
+    const pagination = paginationSchema.parse({
+      limit: searchParams.get("limit") ?? 50,
+      page: searchParams.get("page") ?? 1,
+    });
 
     const users = await db.user.findMany({
-      take: takeClause,
-      skip: skipClause,
-      where: whereClause,
-      include: {
-        anime: true,
-        pollVote: true,
-        post: true,
-        rating: true,
-      },
+      ...paginate(pagination),
+      where: query ? { name: { contains: query, mode: "insensitive" } } : {},
+      select: adminUserSelect,
       orderBy: {
         createdAt: "desc",
       },
@@ -60,10 +33,6 @@ export async function GET(req: Request) {
 
     return new Response(JSON.stringify(users));
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return new Response(error.message, { status: 422 });
-    }
-
-    return new Response("Something went wrong", { status: 500 });
+    return handleApiError(error);
   }
 }

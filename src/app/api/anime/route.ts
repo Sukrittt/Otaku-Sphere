@@ -1,6 +1,9 @@
+import type { Prisma } from "@prisma/client";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { db } from "@/lib/db";
+import { handleApiError, paginate, paginationSchema } from "@/lib/api";
 import { getAuthSession } from "@/lib/auth";
 import { animeSchema } from "@/lib/validators/anime";
 
@@ -48,6 +51,10 @@ export async function POST(req: Request) {
       return new Response("Anime already exists", { status: 409 });
     }
 
+    if (!coverImage) {
+      return new Response("Cover image is missing", { status: 400 });
+    }
+
     if (genre.length === 0) {
       return new Response("Please enter a genre", { status: 422 });
     }
@@ -64,19 +71,19 @@ export async function POST(req: Request) {
         genre,
         name,
         releaseYear,
-        coverImage: coverImage!,
+        coverImage,
         trailerLink,
         creatorId: session.user.id,
       },
     });
 
+    revalidatePath("/");
+    revalidatePath("/leaderboard");
+    revalidatePath("/browse");
+
     return new Response("OK");
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return new Response(error.message, { status: 422 });
-    }
-
-    return new Response("Something went wrong", { status: 500 });
+    return handleApiError(error);
   }
 }
 
@@ -125,8 +132,20 @@ export async function PATCH(req: Request) {
       return new Response("Anime already exists", { status: 409 });
     }
 
+    if (!coverImage) {
+      return new Response("Cover image is missing", { status: 400 });
+    }
+
     if (genre.length === 0) {
       return new Response("Please enter a genre", { status: 422 });
+    }
+
+    if (!id) {
+      return new Response("Anime not found", { status: 404 });
+    }
+
+    if (name.includes("-")) {
+      return new Response("Anime name cannot contain '-'", { status: 405 });
     }
 
     //all checks complete ✅
@@ -140,19 +159,19 @@ export async function PATCH(req: Request) {
         genre,
         name,
         releaseYear,
-        coverImage: coverImage!,
+        coverImage,
         trailerLink,
         creatorId: session.user.id,
       },
     });
 
+    revalidatePath("/");
+    revalidatePath("/leaderboard");
+    revalidatePath("/browse");
+
     return new Response("OK");
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return new Response(error.message, { status: 422 });
-    }
-
-    return new Response("Something went wrong", { status: 500 });
+    return handleApiError(error);
   }
 }
 
@@ -166,14 +185,12 @@ export async function GET(req: Request) {
       return new Response("Unauthorized", { status: 401 });
     }
 
-    const { limit, page, query, orderBy, genre, year } = z
-      .object({
-        limit: z.string(),
-        page: z.string(),
+    const { limit, page, query, orderBy, genre, year } = paginationSchema
+      .extend({
         query: z.string().nullish().optional(),
         genre: z.string().nullish().optional(),
         year: z.string().nullish().optional(),
-        orderBy: z.string().nullish().optional(),
+        orderBy: z.enum(["totalRatings", "createdAt"]).nullish(),
       })
       .parse({
         limit: url.searchParams.get("limit"),
@@ -184,58 +201,25 @@ export async function GET(req: Request) {
         orderBy: url.searchParams.get("orderBy"),
       });
 
-    let whereClause = {};
-    let orderByClause = {};
+    const whereClause: Prisma.AnimeWhereInput = {
+      ...(genre && { genre }),
+      ...(year && { releaseYear: year }),
+      ...(query && { name: { contains: query, mode: "insensitive" } }),
+    };
 
-    if (genre && year) {
-      whereClause = {
-        genre,
-        releaseYear: year,
-      };
-    } else if (genre) {
-      whereClause = {
-        genre,
-      };
-    } else if (year) {
-      whereClause = {
-        releaseYear: year,
-      };
-    } else if (query) {
-      whereClause = {
-        name: {
-          contains: query,
-        },
-      };
-    }
-
-    if (orderBy) {
-      orderByClause = [
-        {
-          [orderBy]: "desc",
-        },
-        {
-          createdAt: "desc",
-        },
-      ];
-    } else {
-      orderByClause = {
-        createdAt: "desc",
-      };
-    }
+    const orderByClause: Prisma.AnimeOrderByWithRelationInput[] = [
+      ...(orderBy ? [{ [orderBy]: "desc" as const }] : []),
+      { createdAt: "desc" },
+    ];
 
     const animes = await db.anime.findMany({
-      take: parseInt(limit),
-      skip: (parseInt(page) - 1) * parseInt(limit),
+      ...paginate({ limit, page }),
       where: whereClause,
       orderBy: orderByClause,
     });
 
     return new Response(JSON.stringify(animes));
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return new Response(error.message, { status: 422 });
-    }
-
-    return new Response("Something went wrong", { status: 500 });
+    return handleApiError(error);
   }
 }

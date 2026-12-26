@@ -5,8 +5,12 @@ export const CreatePollValidator = z.object({
 });
 
 export const CreatePollValidatorServer = CreatePollValidator.extend({
-  expiresAt: z.date().min(new Date()).optional(),
-  options: z.array(z.string().min(1).max(80)),
+  // refine, not min(new Date()): that would freeze "now" at module load
+  expiresAt: z
+    .date()
+    .refine((date) => date > new Date(), "Expiry must be in the future")
+    .optional(),
+  options: z.array(z.string().min(1).max(80)).min(2).max(10),
 });
 
 export type CreatePollValidatorType = z.infer<typeof CreatePollValidator>;

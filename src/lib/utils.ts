@@ -1,7 +1,7 @@
 import { type ClassValue, clsx } from "clsx";
 import { formatDistanceToNowStrict, intervalToDuration } from "date-fns";
 import { twMerge } from "tailwind-merge";
-import locale from "date-fns/locale/en-IN";
+import { enIN as locale } from "date-fns/locale";
 import { ComboBoxItemType } from "@/types/item-type";
 
 export function cn(...inputs: ClassValue[]) {
@@ -22,7 +22,7 @@ export function formatUrl(name: string, reverse?: boolean) {
     return decodeURIComponent(name.split("-").join(" "));
   }
 
-  return name.split(" ").join("-");
+  return encodeURIComponent(name.split(" ").join("-"));
 }
 
 export function convertToSingleDecimalPlace(

@@ -1,6 +1,5 @@
-import { z } from "zod";
-
 import { db } from "@/lib/db";
+import { handleApiError } from "@/lib/api";
 import { getAuthSession } from "@/lib/auth";
 import { DeletePostValidator } from "@/lib/validators/community";
 
@@ -13,7 +12,7 @@ export async function POST(req: Request) {
     }
 
     const body = await req.json();
-    const { creatorId, postId } = DeletePostValidator.parse(body);
+    const { postId } = DeletePostValidator.parse(body);
 
     const post = await db.post.findFirst({
       where: {
@@ -25,17 +24,7 @@ export async function POST(req: Request) {
       return new Response("Post not found", { status: 404 });
     }
 
-    const postCreator = await db.user.findFirst({
-      where: {
-        id: creatorId,
-      },
-    });
-
-    if (!postCreator) {
-      return new Response("User not found", { status: 404 });
-    }
-
-    if (postCreator.id !== session.user.id) {
+    if (post.creatorId !== session.user.id) {
       return new Response("Forbidden", { status: 403 });
     }
 
@@ -48,10 +37,6 @@ export async function POST(req: Request) {
 
     return new Response("OK");
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return new Response(error.message, { status: 422 });
-    }
-
-    return new Response("Something went wrong", { status: 500 });
+    return handleApiError(error);
   }
 }

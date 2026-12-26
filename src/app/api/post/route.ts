@@ -3,6 +3,8 @@ import { z } from "zod";
 import { getAuthSession } from "@/lib/auth";
 import { creatPostServerValidator } from "@/lib/validators/community";
 import { db } from "@/lib/db";
+import { postInclude } from "@/lib/selects";
+import { handleApiError, paginate, paginationSchema } from "@/lib/api";
 
 export async function POST(req: Request) {
   const url = new URL(req.url);
@@ -34,11 +36,7 @@ export async function POST(req: Request) {
 
     return new Response("OK");
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return new Response(error.message, { status: 422 });
-    }
-
-    return new Response("Something went wrong", { status: 500 });
+    return handleApiError(error);
   }
 }
 
@@ -52,10 +50,8 @@ export async function GET(req: Request) {
       return new Response("Unauthorized", { status: 401 });
     }
 
-    const { limit, page, communityId } = z
-      .object({
-        limit: z.string(),
-        page: z.string(),
+    const { limit, page, communityId } = paginationSchema
+      .extend({
         communityId: z.string(),
       })
       .parse({
@@ -65,28 +61,18 @@ export async function GET(req: Request) {
       });
 
     const posts = await db.post.findMany({
-      take: parseInt(limit),
-      skip: (parseInt(page) - 1) * parseInt(limit),
+      ...paginate({ limit, page }),
       where: {
         communityId,
       },
       orderBy: {
         createdAt: "desc",
       },
-      include: {
-        comment: true,
-        creator: true,
-        like: true,
-        community: true,
-      },
+      include: postInclude,
     });
 
     return new Response(JSON.stringify(posts));
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return new Response(error.message, { status: 422 });
-    }
-
-    return new Response("Something went wrong", { status: 500 });
+    return handleApiError(error);
   }
 }

@@ -1,6 +1,8 @@
 import { z } from "zod";
 
 import { db } from "@/lib/db";
+import { publicUser } from "@/lib/selects";
+import { handleApiError, paginate, paginationSchema } from "@/lib/api";
 import { getAuthSession } from "@/lib/auth";
 import { CreateServerCommentValidator } from "@/lib/validators/community";
 
@@ -35,11 +37,7 @@ export async function POST(req: Request) {
 
     return new Response("OK");
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return new Response(error.message, { status: 422 });
-    }
-
-    return new Response("Something went wrong", { status: 500 });
+    return handleApiError(error);
   }
 }
 
@@ -53,10 +51,8 @@ export async function GET(req: Request) {
       return new Response("Unauthorized", { status: 401 });
     }
 
-    const { limit, page, postId } = z
-      .object({
-        limit: z.string(),
-        page: z.string(),
+    const { limit, page, postId } = paginationSchema
+      .extend({
         postId: z.string(),
       })
       .parse({
@@ -66,8 +62,7 @@ export async function GET(req: Request) {
       });
 
     const comments = await db.comment.findMany({
-      take: parseInt(limit),
-      skip: (parseInt(page) - 1) * parseInt(limit),
+      ...paginate({ limit, page }),
       where: {
         postId,
       },
@@ -75,16 +70,12 @@ export async function GET(req: Request) {
         createdAt: "desc",
       },
       include: {
-        author: true,
+        author: { select: publicUser },
       },
     });
 
     return new Response(JSON.stringify(comments));
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return new Response(error.message, { status: 422 });
-    }
-
-    return new Response("Something went wrong", { status: 500 });
+    return handleApiError(error);
   }
 }
