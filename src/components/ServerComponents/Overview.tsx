@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
-import OverviewClient from "@/components/ClientWrapper/OverviewClient";
+import { publicData } from "@/lib/public-data";
+import OverviewDisplay from "@/components/OverviewDisplay";
 import { OverviewType } from "@/types/item-type";
 
 const Overview = async () => {
@@ -17,7 +18,7 @@ const Overview = async () => {
   lastDayOfPreviousMonth.setUTCMinutes(59);
   lastDayOfPreviousMonth.setUTCSeconds(59);
 
-  const promises = [
+  const promises = () => [
     db.user.count(),
     db.anime.count(),
     db.poll.count(),
@@ -44,6 +45,10 @@ const Overview = async () => {
     }),
   ];
 
+  const counts = await publicData(() => Promise.all(promises()));
+
+  if (!counts) return null;
+
   const [
     userCount,
     animeCount,
@@ -51,7 +56,7 @@ const Overview = async () => {
     previousMonthUserCount,
     previousMonthAnimeCount,
     previousMonthPollCount,
-  ] = await Promise.all(promises);
+  ] = counts;
 
   const data: OverviewType[] = [
     {
@@ -74,7 +79,7 @@ const Overview = async () => {
     },
   ];
 
-  return <OverviewClient data={data} />;
+  return <OverviewDisplay data={data} />;
 };
 
 export default Overview;

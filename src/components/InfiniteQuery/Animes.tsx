@@ -39,7 +39,9 @@ const Animes: FC<AnimesProps> = ({ initialAnimes }) => {
     useInfiniteQuery(
       infiniteQueryKey,
       async ({ pageParam = 1 }) => {
-        const queryUrl = `/api/anime?limit=${INFINITE_SCROLLING_PAGINATION_ANIME}&page=${pageParam}&q=${query}`;
+        const queryUrl = `/api/anime?limit=${INFINITE_SCROLLING_PAGINATION_ANIME}&page=${pageParam}&q=${encodeURIComponent(
+          query
+        )}`;
 
         const { data } = await axios(queryUrl);
 

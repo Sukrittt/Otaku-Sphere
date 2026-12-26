@@ -61,7 +61,7 @@ const CreateCommunityForm = () => {
 
       toast({
         title: "Success!",
-        description: "Your communnity was created successfully.",
+        description: "Your community was created successfully.",
       });
     },
     onError: (error) => {
@@ -74,6 +74,13 @@ const CreateCommunityForm = () => {
           return toast({
             title: "Please select a category",
             description: "Category cannot be empty.",
+            variant: "destructive",
+          });
+        }
+        if (statusCode === 409) {
+          return toast({
+            title: "Name already taken",
+            description: "A community with this name already exists.",
             variant: "destructive",
           });
         }

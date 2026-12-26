@@ -1,18 +1,13 @@
 "use client";
 import { Session } from "next-auth";
 import dynamic from "next/dynamic";
-import { ReviewLike, Reviews, User } from "@prisma/client";
+import { ExtendedReview } from "@/types/db";
 import ReviewSkeleton from "@/components/SkeletonLoaders/ReviewSkeleton";
 
 const ReviewInfiniteFetching = dynamic(() => import("@/components/Reviews"), {
   ssr: false,
   loading: () => <ReviewSkeleton />,
 });
-
-type ExtendedReview = Reviews & {
-  user: User;
-  reviewLikes: ReviewLike[];
-};
 
 interface ReviewsProps {
   initialReviews: ExtendedReview[];

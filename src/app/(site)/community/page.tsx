@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { communityInclude } from "@/lib/selects";
 import { db } from "@/lib/db";
 import { cn } from "@/lib/utils";
 import { Shell } from "@/components/Shell";
@@ -15,10 +16,7 @@ const CommunityPage = async () => {
         _count: "desc",
       },
     },
-    include: {
-      post: true,
-      creator: true,
-    },
+    include: communityInclude,
   });
 
   return (

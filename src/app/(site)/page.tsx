@@ -1,17 +1,12 @@
-import { Suspense } from "react";
-import { Balancer } from "react-wrap-balancer";
-
 import { Shell } from "@/components/Shell";
 import TopRated from "@/components/ServerComponents/TopRated";
 import RecentlyAdded from "@/components/ServerComponents/RecentlyAdded";
-import UserDesigned from "@/components/ServerComponents/UserDesigned";
-import AnimeCardSkeleton from "@/components/SkeletonLoaders/AnimeCardSkeleton";
+import MadeForYou from "@/components/MadeForYou";
 import Overview from "@/components/ServerComponents/Overview";
-import OverviewSkeleton from "@/components/SkeletonLoaders/OverviewSkeleton";
 import CommunityCategories from "@/components/Footer/CommunityCategories";
 
-export const fetchCache = "force-no-store";
-export const dynamic = "force-dynamic";
+// Same for everyone, so serve it from the CDN and refresh it every 5 minutes.
+export const revalidate = 300;
 
 export default function Home() {
   return (
@@ -24,23 +19,19 @@ export default function Home() {
         <h1 className="text-3xl font-bold leading-tight tracking-tighter md:text-5xl lg:text-6xl lg:leading-[1.1]">
           Discover, Connect, and Explore the Fascinating World of Anime
         </h1>
-        <Balancer className="max-w-[46rem] text-lg text-muted-foreground sm:text-xl">
+        <p className="text-balance max-w-[46rem] text-lg text-muted-foreground sm:text-xl">
           Unleash your Otaku Spirit and Dive into a Captivating Universe of
           Animated Wonders, Where Imagination Knows No Bounds
-        </Balancer>
+        </p>
       </section>
-      <Suspense fallback={<OverviewSkeleton />}>
-        <Overview />
-      </Suspense>
+      <Overview />
 
       <div className="flex flex-col gap-y-2">
         <h2 className="text-2xl font-semibold tracking-tight">Top Rated</h2>
         <p className="text-sm text-muted-foreground">
           Top picks for you. Updated daily.
         </p>
-        <Suspense fallback={<AnimeCardSkeleton />}>
-          <TopRated />
-        </Suspense>
+        <TopRated />
       </div>
       <div className="flex flex-col gap-y-2">
         <h2 className="text-2xl font-semibold tracking-tight">
@@ -50,27 +41,12 @@ export default function Home() {
           Stay tuned with the latest anime.
         </p>
 
-        <Suspense fallback={<AnimeCardSkeleton />}>
-          <RecentlyAdded />
-        </Suspense>
+        <RecentlyAdded />
       </div>
 
-      <Suspense fallback={<CustomUserDesignedAnimeSkeleton />}>
-        <UserDesigned />
-      </Suspense>
+      <MadeForYou />
 
       <CommunityCategories />
     </Shell>
   );
 }
-
-const CustomUserDesignedAnimeSkeleton = () => {
-  return (
-    <div className="flex flex-col gap-y-2">
-      <h2 className="text-2xl font-semibold tracking-tight">Made for you</h2>
-      <p className="text-sm text-muted-foreground">Based on what you like.</p>
-
-      <AnimeCardSkeleton />
-    </div>
-  );
-};

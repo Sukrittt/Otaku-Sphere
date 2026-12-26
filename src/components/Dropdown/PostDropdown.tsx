@@ -33,7 +33,6 @@ const PostDropdown: FC<PostDropdownProps> = ({ children, post, sessionId }) => {
     mutationFn: async () => {
       const payload: DeletePostValidatorType = {
         postId: post.id,
-        creatorId: post.creator.id,
       };
 
       const { data } = await axios.post("/api/post/delete", payload);

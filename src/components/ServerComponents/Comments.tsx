@@ -1,3 +1,4 @@
+import { publicUser } from "@/lib/selects";
 import { db } from "@/lib/db";
 import { INFINITE_SCROLLING_PAGINATION_RESULTS } from "@/config";
 import CommentClient from "@/components/ClientWrapper/CommentClient";
@@ -12,7 +13,7 @@ const Comments = async ({ postId }: CommentsProps) => {
       postId,
     },
     include: {
-      author: true,
+      author: { select: publicUser },
     },
     orderBy: {
       createdAt: "desc",

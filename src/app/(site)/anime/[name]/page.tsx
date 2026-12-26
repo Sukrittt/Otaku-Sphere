@@ -27,10 +27,6 @@ import { Skeleton } from "@/ui/Skeleton";
 import AnimeRatingClient from "@/components/ClientWrapper/AnimeRatingClient";
 import { env } from "@/env.mjs";
 
-export const dynamic = "force-dynamic";
-export const fetchCache = "force-no-store";
-export const revalidate = 0;
-
 export const metadata: Metadata = {
   metadataBase: new URL(env.NEXT_PUBLIC_APP_URL),
   title: "Anime Reviews",
@@ -39,13 +35,13 @@ export const metadata: Metadata = {
 };
 
 interface AnimePageProps {
-  params: {
+  params: Promise<{
     name: string;
-  };
+  }>;
 }
 
 const AnimePage = async ({ params }: AnimePageProps) => {
-  const { name: rawName } = params;
+  const { name: rawName } = await params;
   const name = formatUrl(rawName, true);
 
   const session = await getAuthSession();
@@ -55,7 +51,8 @@ const AnimePage = async ({ params }: AnimePageProps) => {
       name,
     },
     include: {
-      rating: true,
+      rating: { where: { userId: session?.user.id ?? "" } },
+      _count: { select: { rating: true } },
     },
   });
 
@@ -65,7 +62,7 @@ const AnimePage = async ({ params }: AnimePageProps) => {
 
   const calculatedRating = () => {
     const totalRatings = anime.totalRatings;
-    const ratingLength = anime.rating.length * 10;
+    const ratingLength = anime._count.rating * 10;
 
     if (ratingLength === 0) return 0;
 
@@ -74,9 +71,7 @@ const AnimePage = async ({ params }: AnimePageProps) => {
     return convertToSingleDecimalPlace(rawRating, 2);
   };
 
-  const userRating = anime.rating.find(
-    (r) => r.userId === session?.user.id
-  )?.rating;
+  const userRating = anime.rating[0]?.rating;
 
   return (
     <Shell>
@@ -100,8 +95,8 @@ const AnimePage = async ({ params }: AnimePageProps) => {
               </span>
               /10 ·{" "}
               <span className="text-xs">
-                {anime.rating.length}{" "}
-                {anime.rating.length == 1 ? "vote" : "votes"}
+                {anime._count.rating}{" "}
+                {anime._count.rating == 1 ? "vote" : "votes"}
               </span>
             </div>
             <div className="text-xs font-semibold text-muted-foreground">

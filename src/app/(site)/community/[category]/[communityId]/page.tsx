@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 
+import { postInclude } from "@/lib/selects";
 import { db } from "@/lib/db";
 import { Shell } from "@/components/Shell";
 import { getAuthSession } from "@/lib/auth";
@@ -11,32 +12,26 @@ import { Header } from "@/components/Header";
 import PostClient from "@/components/ClientWrapper/PostClient";
 
 interface CommunityCategoryPageProps {
-  params: {
+  params: Promise<{
     communityId: string;
-  };
+  }>;
 }
 
 const CommunityCategoryPage = async ({
   params,
 }: CommunityCategoryPageProps) => {
-  const { communityId } = params;
+  const { communityId } = await params;
   const session = await getAuthSession();
 
   const community = await db.community.findUnique({
     where: { id: communityId },
     include: {
-      creator: true,
       post: {
         orderBy: {
           createdAt: "desc",
         },
         take: INFINITE_SCROLLING_PAGINATION_RESULTS,
-        include: {
-          comment: true,
-          creator: true,
-          like: true,
-          community: true,
-        },
+        include: postInclude,
       },
     },
   });
@@ -66,7 +61,7 @@ const CommunityCategoryPage = async ({
         >
           Create a post
         </Link>
-        {community.creator.id === session.user.id && (
+        {community.creatorId === session.user.id && (
           <Link
             href={`${baseLink}/${community.id}/edit`}
             className={cn(

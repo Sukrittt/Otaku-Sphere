@@ -40,66 +40,22 @@ const LeaderboardAnimes: FC<LeaderboardAnimesProps> = ({
     }
   );
 
-  const structuredRankingData: AnimeRanking[] = [];
+  // The list is sorted by rating, so anime with equal totals are neighbours and
+  // share the rank of the first of them.
+  const rankings: AnimeRanking[] = leaderboardAnimes.map((anime) => {
+    const isSameTotal = (other: ExtendedAnime) =>
+      other.totalRatings === anime.totalRatings;
+    const rank = leaderboardAnimes.findIndex(isSameTotal) + 1;
+    const isTie = leaderboardAnimes.filter(isSameTotal).length > 1;
 
-  leaderboardAnimes.forEach((anime, index, array) => {
-    if (index === 0) {
-      structuredRankingData.push({
-        anime: anime.name,
-        director: anime.director,
-        genre: capitalizeFirstCharacter(anime.genre),
-        stars: anime.totalRatings,
-        rank: "1",
-        votes: anime.rating.length.toLocaleString(),
-      });
-    } else {
-      const previousAnime = array[index - 1];
-      const currentRating = anime.totalRatings;
-      const previousRating = previousAnime.totalRatings;
-
-      if (currentRating === previousRating) {
-        structuredRankingData.push({
-          anime: anime.name,
-          director: anime.director,
-          genre: capitalizeFirstCharacter(anime.genre),
-          stars: currentRating,
-          rank: structuredRankingData[index - 1].rank,
-          votes: anime.rating.length.toLocaleString(),
-        });
-      } else {
-        structuredRankingData.push({
-          anime: anime.name,
-          director: anime.director,
-          genre: capitalizeFirstCharacter(anime.genre),
-          stars: currentRating,
-          rank: `${index + 1}`,
-          votes: anime.rating.length.toLocaleString(),
-        });
-      }
-    }
-  });
-
-  let updatedEqualsRankingData: AnimeRanking[] = [];
-
-  structuredRankingData.forEach((anime, index) => {
-    if (index === structuredRankingData.length - 1) return;
-
-    if (anime.rank === structuredRankingData[index + 1].rank) {
-      if (!updatedEqualsRankingData[index]?.rank.endsWith("=")) {
-        updatedEqualsRankingData.push({
-          ...anime,
-          rank: `${anime.rank} =`,
-        });
-      }
-
-      updatedEqualsRankingData.push({
-        ...structuredRankingData[index + 1],
-        rank: `${structuredRankingData[index].rank} =`,
-      });
-    } else if (updatedEqualsRankingData[index]?.rank.endsWith("=")) return;
-    else {
-      updatedEqualsRankingData.push(anime);
-    }
+    return {
+      anime: anime.name,
+      director: anime.director,
+      genre: capitalizeFirstCharacter(anime.genre),
+      stars: anime.totalRatings,
+      rank: isTie ? `${rank} =` : `${rank}`,
+      votes: anime._count.rating.toLocaleString("en-US"),
+    };
   });
 
   const animeHrefs: string[] = leaderboardAnimes.flatMap(
@@ -118,7 +74,7 @@ const LeaderboardAnimes: FC<LeaderboardAnimesProps> = ({
         <div className="w-full">
           <DataTable
             columns={columns}
-            data={updatedEqualsRankingData}
+            data={rankings}
             animeHrefs={animeHrefs}
           />
         </div>

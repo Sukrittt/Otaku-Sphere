@@ -1,4 +1,5 @@
 "use client";
+import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -26,6 +27,7 @@ import { Textarea } from "@/ui/Textarea";
 const AddCommentForm = ({ postId }: { postId: string }) => {
   const { loginToast, endErrorToast } = useAuthToast();
   const queryClient = useQueryClient();
+  const router = useRouter();
 
   //react-hook-form initialization
   const form = useForm<CommentValidatorType>({
@@ -48,6 +50,7 @@ const AddCommentForm = ({ postId }: { postId: string }) => {
     onSuccess: () => {
       form.reset();
       queryClient.resetQueries([`posts-infinite-query-${postId}`]);
+      router.refresh(); // the comment count is rendered on the server
 
       toast({
         title: "Success!",

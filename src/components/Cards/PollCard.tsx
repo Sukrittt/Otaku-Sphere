@@ -51,7 +51,7 @@ const PollCard: FC<PollCardProps> = ({ poll, sessionId, interaction }) => {
 
   const formattedName = poll.creator.name?.split(" ")[0].toLowerCase();
   const totalVotes = poll.option.reduce(
-    (sum, option) => sum + option.vote.length,
+    (sum, option) => sum + option._count.vote,
     0
   );
 
@@ -217,7 +217,7 @@ const PollCard: FC<PollCardProps> = ({ poll, sessionId, interaction }) => {
         <div className="space-y-2">
           {poll.option.map((opt) => {
             const votePercentage =
-              totalVotes === 0 ? 0 : (opt.vote.length / totalVotes) * 100;
+              totalVotes === 0 ? 0 : (opt._count.vote / totalVotes) * 100;
 
             return (
               <Card
@@ -253,7 +253,9 @@ const PollCard: FC<PollCardProps> = ({ poll, sessionId, interaction }) => {
       <CardFooter className="text-xs text-muted-foreground py-3 flex flex-wrap gap-1">
         <span>Created by {`u/${formattedName}`}</span>
         <UserAvatar user={poll.creator} className="h-3 w-3" />·
-        <span>{totalVotes.toLocaleString()} votes ·</span>
+        <span>
+          {totalVotes.toLocaleString()} {totalVotes === 1 ? "vote" : "votes"} ·
+        </span>
         <span>
           {!interaction && "Expired "}
           {formatTimeLeft(new Date(poll.expiresAt))}{" "}

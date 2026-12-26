@@ -157,13 +157,12 @@ const UpdateAnimeForm: FC<UpdateAnimeFormProps> = ({ anime }) => {
 
   async function uploadByFile(file: File) {
     // upload to uploadthing
-    const [res] = await uploadFiles({
-      endpoint: "imageUploader",
+    const [res] = await uploadFiles("imageUploader", {
       files: [file],
     });
 
     return {
-      url: res.fileUrl,
+      url: res.ufsUrl,
     };
   }
 

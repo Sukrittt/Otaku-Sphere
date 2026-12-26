@@ -1,5 +1,7 @@
 import { format } from "date-fns";
+import { requireAdmin } from "@/lib/require-admin";
 
+import { adminUserSelect } from "@/lib/selects";
 import { db } from "@/lib/db";
 import { Header } from "@/components/Header";
 import { Shell } from "@/components/Shell";
@@ -7,26 +9,23 @@ import { UserDisplay } from "@/types/item-type";
 import UserClient from "@/components/ClientWrapper/UserClient";
 
 const UsersPage = async () => {
+  await requireAdmin();
+
   const recentFiveUsers = await db.user.findMany({
     take: 5,
     orderBy: {
       createdAt: "desc",
     },
-    include: {
-      anime: true,
-      pollVote: true,
-      post: true,
-      rating: true,
-    },
+    select: adminUserSelect,
   });
 
   const structuredUserData: UserDisplay[] = recentFiveUsers.flatMap((user) => ({
     name: user.name,
     email: user.email,
     createdAt: format(new Date(user.createdAt), "do MMMM',' yyyy"),
-    rating: user.rating.length,
-    pollsVoted: user.pollVote.length,
-    postsCreated: user.post.length,
+    rating: user._count.rating,
+    pollsVoted: user._count.pollVote,
+    postsCreated: user._count.post,
   }));
 
   return (

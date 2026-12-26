@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 
+import { postInclude } from "@/lib/selects";
 import { db } from "@/lib/db";
 import { Shell } from "@/components/Shell";
 import { Card, CardContent, CardHeader } from "@/ui/Card";
@@ -17,15 +18,15 @@ import LikePostClient from "@/components/ClientWrapper/LikePostClient";
 import PostDropdownClient from "@/components/ClientWrapper/PostDropdownClient";
 
 interface IndividualPostPageProps {
-  params: {
+  params: Promise<{
     postId: string;
     communityId: string;
     category: string;
-  };
+  }>;
 }
 
 const IndividualPostPage = async ({ params }: IndividualPostPageProps) => {
-  const { postId, category, communityId } = params;
+  const { postId, category, communityId } = await params;
   const session = await getAuthSession();
 
   if (!session) {
@@ -37,15 +38,9 @@ const IndividualPostPage = async ({ params }: IndividualPostPageProps) => {
       id: postId,
     },
     include: {
-      like: true,
-      creator: true,
-      community: true,
-    },
-  });
-
-  const commentCount = await db.comment.count({
-    where: {
-      postId,
+      ...postInclude,
+      like: { where: { userId: session.user.id } },
+      _count: { select: { comment: true, like: true } },
     },
   });
 
@@ -53,9 +48,7 @@ const IndividualPostPage = async ({ params }: IndividualPostPageProps) => {
     notFound();
   }
 
-  const initialLike = !!post.like.find(
-    (eachObj) => eachObj.userId === session.user.id
-  );
+  const initialLike = post.like.length > 0;
 
   const formattedName = post.creator.name?.split(" ")[0].toLowerCase();
 
@@ -95,11 +88,11 @@ const IndividualPostPage = async ({ params }: IndividualPostPageProps) => {
             <div className="flex items-center gap-x-1">
               <Icons.feedback className="h-3.5 w-3.5" />
               <span className="text-sm text-muted-foreground">
-                {commentCount.toLocaleString()}
+                {post._count.comment.toLocaleString()}
               </span>
             </div>
             <LikePostClient
-              likes={post.like.length}
+              likes={post._count.like}
               initialLike={initialLike}
               postId={post.id}
             />

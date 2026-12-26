@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { communityInclude } from "@/lib/selects";
 import { db } from "@/lib/db";
 import { cn } from "@/lib/utils";
 import { Shell } from "@/components/Shell";
@@ -10,23 +11,15 @@ import { categories } from "@/data/community";
 import CommunityClient from "@/components/ClientWrapper/CommunityClient";
 
 interface CommunityCategoryPageProps {
-  params: {
+  params: Promise<{
     category: string;
-  };
-}
-
-export async function generateStaticParams() {
-  const categories = ["general", "anime", "manga", "question", "feedback"];
-
-  return categories.map((category) => ({
-    category,
-  }));
+  }>;
 }
 
 const CommunityCategoryPage = async ({
   params,
 }: CommunityCategoryPageProps) => {
-  const { category } = params;
+  const { category } = await params;
   const formattedCategory = category[0].toUpperCase() + category.slice(1);
 
   const categoryValidation = categories.find(
@@ -44,12 +37,9 @@ const CommunityCategoryPage = async ({
         _count: "desc",
       },
     },
-    include: {
-      post: true,
-      creator: true,
-    },
+    include: communityInclude,
     where: {
-      category: formattedCategory,
+      category: { equals: formattedCategory, mode: "insensitive" },
     },
   });
 

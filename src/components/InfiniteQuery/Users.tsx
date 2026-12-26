@@ -50,7 +50,7 @@ const Users: FC<UsersProps> = ({ initialUsers, initialFetchedUsers }) => {
     isFetching,
   } = useQuery({
     queryFn: async () => {
-      const queryUrl = `/api/user?q=${query}`;
+      const queryUrl = `/api/user?q=${encodeURIComponent(query)}`;
 
       const { data } = await axios(queryUrl);
 
@@ -67,9 +67,9 @@ const Users: FC<UsersProps> = ({ initialUsers, initialFetchedUsers }) => {
           name: user.name,
           email: user.email,
           createdAt: format(new Date(user.createdAt), "do MMMM',' yyyy"),
-          rating: user.rating.length,
-          pollsVoted: user.pollVote.length,
-          postsCreated: user.post.length,
+          rating: user._count.rating,
+          pollsVoted: user._count.pollVote,
+          postsCreated: user._count.post,
         })
       );
 
@@ -83,9 +83,9 @@ const Users: FC<UsersProps> = ({ initialUsers, initialFetchedUsers }) => {
           name: user.name,
           email: user.email,
           createdAt: format(new Date(user.createdAt), "do MMMM',' yyyy"),
-          rating: user.rating.length,
-          pollsVoted: user.pollVote.length,
-          postsCreated: user.post.length,
+          rating: user._count.rating,
+          pollsVoted: user._count.pollVote,
+          postsCreated: user._count.post,
         })
       );
       setUsers(structuredUserData);

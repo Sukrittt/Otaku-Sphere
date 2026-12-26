@@ -35,7 +35,9 @@ const CustomCommand: FC<CustomCommandProps> = ({ animeData, setAnimeData }) => {
     queryFn: async () => {
       if (!query) return [];
 
-      const { data } = await axios(`/api/anime/search?q=${query}`);
+      const { data } = await axios("/api/anime/search", {
+        params: { q: query },
+      });
 
       return data as AddWatchlistAnimeType[];
     },

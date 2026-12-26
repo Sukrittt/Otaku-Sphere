@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { requireAdmin } from "@/lib/require-admin";
 import { Suspense } from "react";
 
 import { cn } from "@/lib/utils";
@@ -15,7 +16,9 @@ import {
 import AdminAnimes from "@/components/ServerComponents/AdminAnimes";
 import AdminAnimeSkeleton from "@/components/SkeletonLoaders/AdminAnimeSkeleton";
 
-const AnimePage = () => {
+const AnimePage = async () => {
+  await requireAdmin();
+
   return (
     <Shell layout="dashboard">
       <Header
